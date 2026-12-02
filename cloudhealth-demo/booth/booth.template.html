@@ -18,7 +18,15 @@
   #pill { position: absolute; left: 179px; top: 13px; width: 242px; height: 22px; border-radius: 11px; padding: 0 9px; box-sizing: border-box; font-size: 11.5px; line-height: 19px; border: 1.5px solid #49afd9; background: #fff; color: #1b2a32; }
   #user { position: absolute; left: 1340px; top: 6px; width: 162px; height: 38px; text-align: right; padding-right: 3px; box-sizing: border-box; background: rgb(48,66,80); color: #e9ecef; }
   #user b { display: block; font-weight: 400; font-size: 13px; line-height: 18px; margin-top: 2px; } #user span { display: block; font-size: 11px; line-height: 14px; font-weight: 500; }
-  #sidebg { position: absolute; left: 0; top: 48px; width: 200px; background: rgb(243,245,247); }
+  .pg { position: absolute; left: 0; top: 48px; width: 1529px; background: #fff; }
+  .pg .sidebg { position: absolute; left: 0; top: 0; width: 200px; height: 100%; background: rgb(243,245,247); }
+  .pg .content { position: absolute; left: 200px; top: 0; }
+  .patch { position: absolute; background: #fff; font-size: 11.5px; line-height: 18px; white-space: nowrap; overflow: hidden; color: #1b2a32; padding-left: 4px; box-sizing: border-box; }
+  .okpill { position: absolute; left: 7px; top: 2px; height: 22px; border-radius: 11px; padding: 0 9px 0 5px; background: #5eb715; color: #10200a; font-weight: 500; font-size: 11.5px; line-height: 22px; display: flex; align-items: center; gap: 5px; }
+  .okpill i { width: 13px; height: 13px; border-radius: 50%; background: #10200a; color: #5eb715; font: 700 9px/13px Arial, sans-serif; text-align: center; }
+  #dim { position: absolute; left: 0; top: 0; width: 1529px; background: rgba(0,0,0,.6); }
+  #dlg { position: absolute; box-shadow: 0 8px 40px rgba(0,0,0,.45); }
+  #veil { position: absolute; left: 0; top: 0; width: 1920px; height: 920px; background: #fff; }
   #shade { position: absolute; left: 0; top: 0; pointer-events: none; }
   #ring { position: absolute; border-radius: 8px; box-shadow: 0 0 0 4px #2de6c1, 0 0 26px 6px rgba(45,230,193,.55); }
   #bar { position: absolute; left: 0; top: 920px; width: 1920px; height: 160px; background: #1c1f55; color: #fff; display: flex; align-items: center; padding: 0 60px; box-sizing: border-box; gap: 44px; }
@@ -30,21 +38,35 @@
 <body>
 <div class="layer" id="demo">
   <div id="view"><div id="world">
-    <img id="page" style="left:200px;top:48px"><div id="sidebg"></div><img id="side" style="left:0;top:48px">
+    <div id="pages"></div>
     <div id="head"><img id="headImg" style="left:0;top:0"><div id="pill">Organization: NX Demo</div><div id="user"><b>Alex Morgan</b><span>NX Demo</span></div></div>
+    <div id="dim"></div><img id="dlg">
     <svg id="shade"><path id="shadePath" fill-rule="evenodd" fill="rgba(10,16,40,.45)"/></svg><div id="ring"></div>
-  </div></div>
+  </div><div id="veil"></div></div>
   <div id="bar"><span class="tag" id="tag"></span><div class="cap"><div id="capA"></div><div id="capB"></div></div><img id="barLogo"></div>
 </div>
 <div class="layer" id="title"><div class="k">CloudHealth</div><div class="h" id="th"></div><div class="s" id="ts"></div></div>
 <div class="layer" id="logo"><img id="logoImg"></div>
 <script>
 const C = __CFG__, T = C.t, $ = (i) => document.getElementById(i);
-const VW = 1920, VH = 920, WW = 1529, WH = 48 + C.ch;
-$("headImg").src = C.images.head_light; $("page").src = C.images[C.page]; $("side").src = C.images[C.side];
-$("logoImg").src = $("barLogo").src = C.logo;
-$("world").style.height = WH + "px"; $("sidebg").style.height = (WH - 48) + "px";
-$("shade").setAttribute("width", WW); $("shade").setAttribute("height", WH);
+const VW = 1920, VH = 920, WW = 1529;
+$("headImg").src = C.images.head_light; $("logoImg").src = $("barLogo").src = C.logo;
+// every page is laid out once; only the one in view is shown
+const PG = {};
+for (const [id, p] of Object.entries(C.pages)) {
+  const d = document.createElement("div"); d.className = "pg"; d.style.height = Math.max(p.ch, 1200) + "px";
+  d.innerHTML = '<div class="sidebg"></div><img style="left:0;top:0"><div class="content"><img style="left:0;top:0"></div>';
+  const [sideImg, pageImg] = d.querySelectorAll("img"); sideImg.src = C.images[p.side]; pageImg.src = C.images[p.content];
+  const c = d.querySelector(".content"); c.style.width = p.cw + "px"; c.style.height = p.ch + "px";
+  for (const q of p.patches) {
+    const e = document.createElement("div"); e.className = "patch"; e.textContent = q.text;
+    Object.assign(e.style, { left: q.r[0] + "px", top: q.r[1] + "px", width: q.r[2] + "px", height: q.r[3] + "px" });
+    if (q.color) e.style.color = q.color; if (q.underline) e.style.textDecoration = "underline";
+    if (q.badge) e.innerHTML = '<span class="okpill"><i>&#10003;</i>1/1 Healthy</span>';
+    c.appendChild(e);
+  }
+  $("pages").appendChild(d); PG[id] = d; p.wh = 48 + Math.max(p.ch, 1200);
+}
 const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, clamp = (v) => Math.max(0, Math.min(1, v));
 const SEG = C.segments, segLen = (s) => T.title + s.shots.length * T.shot;
 const DURATION = SEG.reduce((a, s) => a + T.logo + segLen(s), 0) + T.logo;
@@ -56,20 +78,19 @@ function cam(shot) {
 }
 function render(t) {
   // which part of the loop are we in?
-  let seg = null, lt = t, logoA = 0;
+  let seg = null, lt = t;
   for (const s of SEG) {
-    if (lt < T.logo) { logoA = 1; seg = s; lt = -1; break; }
+    if (lt < T.logo) { seg = s; lt = -1; break; }
     lt -= T.logo;
     if (lt < segLen(s)) { seg = s; break; }
     lt -= segLen(s);
   }
-  if (!seg) { seg = SEG[SEG.length - 1]; logoA = 1; lt = -2; }
-  const F = .45;   // cross-fade length
-  // logo: fades in from the previous scene and out to the next
-  let logoOp = 0, logoScale = 1;
-  { let acc = 0;
-    const logos = SEG.map((s) => { const a = acc; acc += T.logo + segLen(s); return a; }).concat([acc]);
-    for (const a of logos) { const u = t - a; if (u > -F && u < T.logo) { logoOp = Math.max(logoOp, Math.min(clamp((u + F) / F), clamp((T.logo - u) / F))); logoScale = .96 + .04 * ease(clamp((u + F) / (T.logo + F))); } } }
+  if (!seg) { seg = SEG[SEG.length - 1]; lt = -2; }
+  const F = .5;   // cross-fade length
+  // logo: fades in over the end of the previous scene, out into the next
+  let logoOp = 0, logoScale = 1, acc = 0;
+  const logos = SEG.map((s) => { const a = acc; acc += T.logo + segLen(s); return a; }).concat([acc]);
+  for (const a of logos) { const u = t - a; if (u > -F && u < T.logo) { logoOp = Math.max(logoOp, Math.min(clamp((u + F) / F), clamp((T.logo - u) / F))); logoScale = .96 + .04 * ease(clamp((u + F) / (T.logo + F))); } }
   $("logo").style.opacity = logoOp; $("logo").style.display = logoOp > 0 ? "flex" : "none";
   $("logoImg").style.transform = "scale(" + logoScale + ")";
   // title card
@@ -79,25 +100,39 @@ function render(t) {
   $("th").textContent = seg.headline; $("ts").textContent = seg.sub; $("tag").textContent = seg.label;
   const rise = tt >= 0 ? ease(clamp(tt / .7)) : 0;
   $("th").style.transform = "translateY(" + (1 - rise) * 30 + "px)"; $("ts").style.opacity = .95 * clamp((tt - .35) / .6);
-  // demo: camera glides between shots during the last MOVE seconds of each
+  // demo: during the last MOVE seconds of a shot the camera travels to the next one
   const dt = Math.max(0, (lt >= 0 ? lt : (lt === -1 ? 0 : segLen(seg))) - T.title), n = seg.shots.length;
   const i = Math.min(n - 1, Math.floor(dt / T.shot)), u = dt - i * T.shot;
-  const a = cam(seg.shots[i]), b = cam(seg.shots[Math.min(n - 1, i + 1)]);
-  const p = i < n - 1 ? ease(clamp((u - (T.shot - T.move)) / T.move)) : 0;
-  const z = a.z + (b.z - a.z) * p, x = a.x + (b.x - a.x) * p; let y = a.y + (b.y - a.y) * p;
+  const A = seg.shots[i], B = seg.shots[Math.min(n - 1, i + 1)], last = i === n - 1;
+  const raw = last ? 0 : clamp((u - (T.shot - T.move)) / T.move), p = ease(raw);
+  const newPage = !last && A.page !== B.page;
+  // same page: glide. new page: dip to white, swap, and come back
+  const S = newPage && raw >= .5 ? B : A, a = cam(A), b = cam(B);
+  let z, x, y;
+  if (newPage) ({ z, x, y } = cam(S)); else { z = a.z + (b.z - a.z) * p; x = a.x + (b.x - a.x) * p; y = a.y + (b.y - a.y) * p; }
+  const WH = C.pages[S.page].wh;
   let tx = VW / 2 - x * z, ty = VH / 2 - y * z;
   tx = Math.min(0, Math.max(VW - WW * z, tx)); ty = Math.min(0, Math.max(VH - WH * z, ty));
-  $("world").style.transform = "translate(" + tx + "px," + ty + "px) scale(" + z + ")";
+  $("world").style.transform = "translate(" + tx + "px," + ty + "px) scale(" + z + ")"; $("world").style.height = WH + "px";
+  for (const id in PG) PG[id].style.display = id === S.page ? "block" : "none";
+  $("veil").style.opacity = newPage ? 1 - Math.abs(2 * raw - 1) : 0;
+  // a dialog opens at the start of its shot and closes as the camera leaves
+  const O = S.overlay, sameNext = !last && !newPage && B.overlay, cameIn = i > 0 && seg.shots[i - 1].overlay && seg.shots[i - 1].page === A.page;
+  const oOp = O ? (S === A ? (cameIn ? 1 : clamp(u / .45)) * (last || sameNext || newPage ? 1 : 1 - clamp(raw * 2)) : 1) : 0;
+  $("dim").style.display = $("dlg").style.display = O ? "block" : "none";
+  if (O) { $("dim").style.height = WH + "px"; $("dim").style.opacity = oOp; $("dlg").src = C.images[O.src];
+    Object.assign($("dlg").style, { left: O.x + "px", top: O.y + "px", width: O.w + "px", height: O.h + "px", opacity: oOp }); }
   // highlight on the current card: on while the camera holds, off while it travels
-  const r = seg.shots[i].rect, hold = clamp((u - .15) / .5) * (i < n - 1 ? clamp((T.shot - T.move - u) / .35) : 1);
-  $("ring").style.display = r ? "block" : "none"; $("ring").style.opacity = hold;
+  const r = S.rect, hold = S === A ? clamp((u - .2) / .55) * (last ? 1 : clamp((T.shot - T.move - u) / .4)) : 0;
+  $("ring").style.display = r && !O ? "block" : "none"; $("ring").style.opacity = hold;
   if (r) Object.assign($("ring").style, { left: r[0] + "px", top: r[1] + "px", width: r[2] + "px", height: r[3] + "px" });
+  $("shade").setAttribute("width", WW); $("shade").setAttribute("height", WH);
   $("shadePath").setAttribute("d", "M0 0H" + WW + "V" + WH + "H0Z" + (r ? "M" + r[0] + " " + r[1] + "h" + r[2] + "v" + r[3] + "h" + -r[2] + "Z" : ""));
-  $("shade").style.opacity = r ? hold : 0;
-  // captions cross-fade just as the camera starts to move
-  const q = i < n - 1 ? clamp((u - (T.shot - T.move)) / .5) : 0;
-  $("capA").textContent = seg.shots[i].text; $("capA").style.opacity = (1 - clamp(q * 2)) * clamp(dt / .5 + (i ? 1 : 0));   // one caption leaves before the next arrives
-  $("capB").textContent = seg.shots[Math.min(n - 1, i + 1)].text; $("capB").style.opacity = clamp(q * 2 - 1);
+  $("shade").style.opacity = r && !O ? hold : 0;
+  // captions: one leaves before the next arrives
+  const q = last ? 0 : clamp((u - (T.shot - T.move)) / .6);
+  $("capA").textContent = A.text; $("capA").style.opacity = (1 - clamp(q * 2)) * clamp(dt / .5 + (i ? 1 : 0));
+  $("capB").textContent = B.text; $("capB").style.opacity = clamp(q * 2 - 1);
 }
 window.DURATION = DURATION; window.render = render; render(0);
 </script></body></html>
