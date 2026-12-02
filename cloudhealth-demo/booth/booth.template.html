@@ -26,6 +26,10 @@
   .okpill i { width: 13px; height: 13px; border-radius: 50%; background: #10200a; color: #5eb715; font: 700 9px/13px Arial, sans-serif; text-align: center; }
   #dim { position: absolute; left: 0; top: 0; width: 1529px; background: rgba(0,0,0,.6); }
   #dlg { position: absolute; box-shadow: 0 8px 40px rgba(0,0,0,.45); }
+  .pg.flat { top: 0; } .pg.flat > img { position: absolute; left: 0; top: 0; }
+  .fp { position: absolute; white-space: nowrap; overflow: hidden; box-sizing: border-box; line-height: 22px; padding-left: 4px; }
+  .fp.who { text-align: right; padding: 0 8px 0 0; } .fp.who b { display: block; font-weight: 400; font-size: 18px; line-height: 24px; margin-top: 6px; } .fp.who span { display: block; font-size: 15px; line-height: 20px; font-weight: 500; }
+  #wipe { position: absolute; display: none; }
   #veil { position: absolute; left: 0; top: 0; width: 1920px; height: 920px; background: #fff; }
   #shade { position: absolute; left: 0; top: 0; pointer-events: none; }
   #ring { position: absolute; border-radius: 8px; box-shadow: 0 0 0 4px #2de6c1, 0 0 26px 6px rgba(45,230,193,.55); }
@@ -40,7 +44,7 @@
   <div id="view"><div id="world">
     <div id="pages"></div>
     <div id="head"><img id="headImg" style="left:0;top:0"><div id="pill">Organization: NX Demo</div><div id="user"><b>Alex Morgan</b><span>NX Demo</span></div></div>
-    <div id="dim"></div><img id="dlg">
+    <div id="wipe"></div><div id="dim"></div><img id="dlg">
     <svg id="shade"><path id="shadePath" fill-rule="evenodd" fill="rgba(10,16,40,.45)"/></svg><div id="ring"></div>
   </div><div id="veil"></div></div>
   <div id="bar"><span class="tag" id="tag"></span><div class="cap"><div id="capA"></div><div id="capB"></div></div><img id="barLogo"></div>
@@ -49,31 +53,46 @@
 <div class="layer" id="logo"><img id="logoImg"></div>
 <script>
 const C = __CFG__, T = C.t, $ = (i) => document.getElementById(i);
-const VW = 1920, VH = 920, WW = 1529;
+const VW = 1920, VH = 920;
 $("headImg").src = C.images.head_light; $("logoImg").src = $("barLogo").src = C.logo;
 // every page is laid out once; only the one in view is shown
 const PG = {};
 for (const [id, p] of Object.entries(C.pages)) {
-  const d = document.createElement("div"); d.className = "pg"; d.style.height = Math.max(p.ch, 1200) + "px";
-  d.innerHTML = '<div class="sidebg"></div><img style="left:0;top:0"><div class="content"><img style="left:0;top:0"></div>';
-  const [sideImg, pageImg] = d.querySelectorAll("img"); sideImg.src = C.images[p.side]; pageImg.src = C.images[p.content];
-  const c = d.querySelector(".content"); c.style.width = p.cw + "px"; c.style.height = p.ch + "px";
-  for (const q of p.patches) {
-    const e = document.createElement("div"); e.className = "patch"; e.textContent = q.text;
-    Object.assign(e.style, { left: q.r[0] + "px", top: q.r[1] + "px", width: q.r[2] + "px", height: q.r[3] + "px" });
-    if (q.color) e.style.color = q.color; if (q.underline) e.style.textDecoration = "underline";
-    if (q.badge) e.innerHTML = '<span class="okpill"><i>&#10003;</i>1/1 Healthy</span>';
-    c.appendChild(e);
+  const d = document.createElement("div"); d.className = "pg";
+  if (p.flat) {                       // one image of the whole product window
+    d.classList.add("flat"); d.style.width = p.ww + "px"; d.style.height = p.h + "px"; d.style.background = p.bg;
+    const im = document.createElement("img"); im.src = C.images[p.flat]; im.style.width = p.ww + "px"; d.appendChild(im);
+    for (const q of p.patches) {
+      const e = document.createElement("div"); e.className = "fp " + (q.cls || "");
+      if (q.html) e.innerHTML = q.html; else e.textContent = q.text;
+      Object.assign(e.style, { left: q.r[0] + "px", top: q.r[1] + "px", width: q.r[2] + "px", height: q.r[3] + "px", background: q.bg, color: q.color, fontSize: (q.size || 15) + "px" });
+      d.appendChild(e);
+    }
+    p.wh = p.h;
+  } else {                            // header + menu + content, as in the walkthrough
+    p.ww = 1529; p.bg = "#fff"; d.style.height = Math.max(p.ch, 1200) + "px";
+    d.innerHTML = '<div class="sidebg"></div><img style="left:0;top:0"><div class="content"><img style="left:0;top:0"></div>';
+    const [sideImg, pageImg] = d.querySelectorAll("img"); sideImg.src = C.images[p.side]; pageImg.src = C.images[p.content];
+    const c = d.querySelector(".content"); c.style.width = p.cw + "px"; c.style.height = p.ch + "px";
+    for (const q of p.patches) {
+      const e = document.createElement("div"); e.className = "patch"; e.textContent = q.text;
+      Object.assign(e.style, { left: q.r[0] + "px", top: q.r[1] + "px", width: q.r[2] + "px", height: q.r[3] + "px" });
+      if (q.color) e.style.color = q.color; if (q.underline) e.style.textDecoration = "underline";
+      if (q.badge) e.innerHTML = '<span class="okpill"><i>&#10003;</i>1/1 Healthy</span>';
+      c.appendChild(e);
+    }
+    p.wh = 48 + Math.max(p.ch, 1200);
   }
-  $("pages").appendChild(d); PG[id] = d; p.wh = 48 + Math.max(p.ch, 1200);
+  $("pages").appendChild(d); PG[id] = d;
 }
 const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, clamp = (v) => Math.max(0, Math.min(1, v));
 const SEG = C.segments, segLen = (s) => T.title + s.shots.length * T.shot;
 const DURATION = SEG.reduce((a, s) => a + T.logo + segLen(s), 0) + T.logo;
 // camera for a shot: the whole width, or zoomed so the card fills most of the view
 function cam(shot) {
-  if (!shot.rect) return { z: VW / WW, x: WW / 2, y: VH / 2 / (VW / WW) };
-  const [x, y, w, h] = shot.rect, z = Math.min(VW * .9 / w, VH * .86 / h);
+  const ww = C.pages[shot.page].ww;
+  if (!shot.rect) return { z: VW / ww, x: ww / 2, y: VH / 2 / (VW / ww) };
+  const [x, y, w, h] = shot.rect, z = Math.max(VW / ww, Math.min(VW * .9 / w, VH * .86 / h));   // never smaller than full width
   return { z, x: x + w / 2, y: y + h / 2 };
 }
 function render(t) {
@@ -106,16 +125,22 @@ function render(t) {
   const A = seg.shots[i], B = seg.shots[Math.min(n - 1, i + 1)], last = i === n - 1;
   const raw = last ? 0 : clamp((u - (T.shot - T.move)) / T.move), p = ease(raw);
   const newPage = !last && A.page !== B.page;
-  // same page: glide. new page: dip to white, swap, and come back
-  const S = newPage && raw >= .5 ? B : A, a = cam(A), b = cam(B);
+  // same page: glide. new page: dip through the page colour, swap, and come back
+  const S = newPage && raw >= .5 ? B : A, a = cam(A), b = cam(B), P = C.pages[S.page];
   let z, x, y;
   if (newPage) ({ z, x, y } = cam(S)); else { z = a.z + (b.z - a.z) * p; x = a.x + (b.x - a.x) * p; y = a.y + (b.y - a.y) * p; }
-  const WH = C.pages[S.page].wh;
+  const WW = P.ww, WH = P.wh;
   let tx = VW / 2 - x * z, ty = VH / 2 - y * z;
   tx = Math.min(0, Math.max(VW - WW * z, tx)); ty = Math.min(0, Math.max(VH - WH * z, ty));
-  $("world").style.transform = "translate(" + tx + "px," + ty + "px) scale(" + z + ")"; $("world").style.height = WH + "px";
+  Object.assign($("world").style, { transform: "translate(" + tx + "px," + ty + "px) scale(" + z + ")", width: WW + "px", height: WH + "px", background: P.bg });
   for (const id in PG) PG[id].style.display = id === S.page ? "block" : "none";
+  $("head").style.display = P.flat ? "none" : "block";
+  $("view").style.background = $("veil").style.background = P.bg;
   $("veil").style.opacity = newPage ? 1 - Math.abs(2 * raw - 1) : 0;
+  // a chart that draws itself in from left to right once the camera has arrived
+  const wp = S.wipe; $("wipe").style.display = wp ? "block" : "none";
+  if (wp) { const g = S === A ? ease(clamp((u - .35) / 2.2)) : 0;
+    Object.assign($("wipe").style, { left: wp.r[0] + wp.r[2] * g + "px", top: wp.r[1] + "px", width: wp.r[2] * (1 - g) + "px", height: wp.r[3] + "px", background: wp.color }); }
   // a dialog opens at the start of its shot and closes as the camera leaves
   const O = S.overlay, sameNext = !last && !newPage && B.overlay, cameIn = i > 0 && seg.shots[i - 1].overlay && seg.shots[i - 1].page === A.page;
   const oOp = O ? (S === A ? (cameIn ? 1 : clamp(u / .45)) * (last || sameNext || newPage ? 1 : 1 - clamp(raw * 2)) : 1) : 0;
